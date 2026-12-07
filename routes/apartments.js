@@ -10,8 +10,10 @@ router.get('/summary', apartmentsController.getSummary);
 
 router.get('/search', apartmentsController.getfilterApartments);
 
+// saves a new apartment (the data comes in the request body)
+router.post('/', apartmentsController.addApartments);
+
 // placeholders for future operations
-router.get('/add', apartmentsController.addApartments);
 router.get('/update', apartmentsController.updateApartments);
 router.get('/delete', apartmentsController.deleteApartments);
 

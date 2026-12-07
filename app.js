@@ -2,6 +2,9 @@
 const express = require('express');
 const app = express();
 
+// Allow the server to read JSON sent in the request body (needed for POST)
+app.use(express.json());
+
 // Base route: Welcome message for the home page
 app.get('/', (req, res) => {
   res.json({ message: 'Welcome to Dormies API' });

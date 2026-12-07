@@ -12,8 +12,10 @@ router.get('/availableNow', listingsController.getAvailableNow);
 // advanced search filter
 router.get('/search', listingsController.getFilteredListings);
 
+// saves a new listing (the data comes in the request body)
+router.post('/', listingsController.addListings);
+
 // placeholders for future operations
-router.get('/add', listingsController.addListings);
 router.get('/update', listingsController.updateListings);
 router.get('/delete', listingsController.deleteListings);
 

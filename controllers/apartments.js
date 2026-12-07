@@ -1,107 +1,160 @@
-// the apartments listed on the dormies site and server, 
-// apartmentId is the connection between the apartment and the listing that lists that apartment
-const apartments = [ 
-    { apartmentId: 1, located: 'Dorms building A', floor: 2, numOfRooms: 2, balcony: false, college: 'Tel Aviv-Yaffo Academic College', basePrice: 3200, apartmentType: 'couple' },
-    { apartmentId: 3, located: 'Dorms building B', floor: 4, numOfRooms: 3, balcony: true, college: 'Tel Aviv-Yaffo Academic College', basePrice: 2600, apartmentType: 'roommates_3' },
-    { apartmentId: 5, located: 'Dorms building A', floor: 3, numOfRooms: 2, balcony: false, college: 'Tel Aviv-Yaffo Academic College', basePrice: 2000, apartmentType: 'single' }
-];
+// controllers/apartments.js
+const Apartment = require('../models/apartments');
 
-
-exports.getApartments = (req, res) => {
-  res.json(apartments);
+exports.getApartments = async (req, res) => {
+  try {
+    const apartments = await Apartment.getAll();
+    res.status(200).json(apartments);
+  } catch (error) {
+    console.error('Database error:', error);
+    res.status(500).json({ message: 'Database error' });
+  }
 };
 
 // Dynamically calculates a summary of all apartments in the system
-exports.getSummary = (req, res) => {
-  const summary = {
-    totalApartments: apartments.length,
-    byBuilding: {},
-    byType: {}
-  };
+exports.getSummary = async (req, res) => {
+  try {
+    const apartments = await Apartment.getAll();
 
-  // Loop through all apartments to calculate totals
-  apartments.forEach(apt => {
-    // Count apartments per building
-    const building = apt.located;
-    if (!summary.byBuilding[building]) {
-      summary.byBuilding[building] = 0;
-    }
-    summary.byBuilding[building]++;
+    const summary = {
+      totalApartments: apartments.length,
+      byBuilding: {},
+      byType: {}
+    };
 
-    // Count apartments per type (single, couple, etc.)
-    const type = apt.apartmentType;
-    if (!summary.byType[type]) {
-      summary.byType[type] = 0;
-    }
-    summary.byType[type]++;
-  });
+    // Loop through all apartments to calculate totals
+    apartments.forEach(apt => {
+      // Count apartments per building
+      const building = apt.located;
+      if (!summary.byBuilding[building]) {
+        summary.byBuilding[building] = 0;
+      }
+      summary.byBuilding[building]++;
 
-  res.json(summary);
+      // Count apartments per type (single, couple, etc.)
+      const type = apt.apartmentType;
+      if (!summary.byType[type]) {
+        summary.byType[type] = 0;
+      }
+      summary.byType[type]++;
+    });
+
+    res.status(200).json(summary);
+  } catch (error) {
+    console.error('Database error:', error);
+    res.status(500).json({ message: 'Database error' });
+  }
 };
 
-exports.getfilterApartments = (req, res) => {
+exports.getfilterApartments = async (req, res) => {
   const located = req.query.located;
   const floor = req.query.floor;
   const numOfRooms = req.query.numOfRooms;
   const balcony = req.query.balcony;
   const college = req.query.college;
-  
-  let result = apartments;
 
-  // Quick return: if no query parameters are provided, return everything immediately
-  if (!located && !floor && !numOfRooms && !balcony && !college) {
-    return res.json(result);
-  }
+  try {
+    const apartments = await Apartment.getAll();
+    let result = apartments;
 
-  // Chaining the filters
-  if (located) {
-    result = result.filter(a => a.located === located);
-  }
+    // Quick return: if no query parameters are provided, return everything immediately
+    if (!located && !floor && !numOfRooms && !balcony && !college) {
+      return res.status(200).json(result);
+    }
 
-  if (floor) {
-    // Conversion to Number happens only here, after verifying the user sent a floor
-    result = result.filter(a => a.floor === Number(floor));
-  }
+    // Chaining the filters
+    if (located) {
+      result = result.filter(a => a.located === located);
+    }
 
-  if (numOfRooms) {
-    result = result.filter(a => a.numOfRooms === Number(numOfRooms));
-  }
+    if (floor) {
+      // Conversion to Number happens only here, after verifying the user sent a floor
+      result = result.filter(a => a.floor === Number(floor));
+    }
 
-  if (balcony) {
-    result = result.filter(a => String(a.balcony) === balcony);
-  }
+    if (numOfRooms) {
+      result = result.filter(a => a.numOfRooms === Number(numOfRooms));
+    }
 
-  if (college) {
-    result = result.filter(a => a.college === college);
-  }
+    if (balcony) {
+      // balcony is saved as 1 (has a balcony) or 0 (no balcony) in the database
+      result = result.filter(a => (a.balcony === 1) === (balcony === 'true'));
+    }
 
-  if (result.length === 0) {
-    return res.status(404).json({ 
-      message: 'No matching apartments found.'
-    });
+    if (college) {
+      result = result.filter(a => a.college === college);
+    }
+
+    if (result.length === 0) {
+      return res.status(404).json({
+        message: 'No matching apartments found.'
+      });
+    }
+
+    // Return the final filtered array
+    res.status(200).json(result);
+  } catch (error) {
+    console.error('Database error:', error);
+    res.status(500).json({ message: 'Database error' });
   }
-  
-  // Return the final filtered array
-  res.json(result);
 };
 
-exports.getApartmentById = (req, res) => {
+exports.getApartmentById = async (req, res) => {
   const apartmentId = Number(req.params.apartmentId);
-  const apartment = apartments.find((p) => p.apartmentId === apartmentId);
-  
-  if (!apartment) {
-    return res.status(404).json({ message: 'Apartment not found.' });
+
+  try {
+    const apartments = await Apartment.getAll();
+    const apartment = apartments.find((p) => p.apartmentId === apartmentId);
+
+    if (!apartment) {
+      return res.status(404).json({ message: 'Apartment not found.' });
+    }
+
+    res.status(200).json(apartment);
+  } catch (error) {
+    console.error('Database error:', error);
+    res.status(500).json({ message: 'Database error' });
   }
-  
-  res.json(apartment);
 };
 
-exports.addApartments = (req, res) => {
-  res.json(apartments);
+// Create a new apartment - the data comes in the request body
+exports.addApartments = async (req, res) => {
+  const { located, floor, numOfRooms, balcony, college, basePrice, apartmentType } = req.body || {};
+
+  // validation
+  if (!located || floor === undefined || !numOfRooms || balcony === undefined || !college || !basePrice || !apartmentType) {
+    return res.status(400).json({ message: 'All apartment fields are required.' });
+  }
+
+  try {
+    const apartment = new Apartment(located, floor, numOfRooms, balcony, college, basePrice, apartmentType);
+    const insertedId = await apartment.save();
+    res.status(201).json({
+      message: 'Apartment saved successfully',
+      insertedId
+    });
+  } catch (error) {
+    console.error('Database error:', error);
+    res.status(500).json({ message: 'Database error' });
+  }
 };
-exports.updateApartments = (req, res) => {
-  res.json(apartments);
+
+exports.updateApartments = async (req, res) => {
+  try {
+    const apartments = await Apartment.getAll();
+    res.status(200).json(apartments);
+  } catch (error) {
+    console.error('Database error:', error);
+    res.status(500).json({ message: 'Database error' });
+  }
 };
-exports.deleteApartments = (req, res) => {
-  res.json(apartments);
+
+exports.deleteApartments = async (req, res) => {
+  try {
+    const apartments = await Apartment.getAll();
+    res.status(200).json(apartments);
+  } catch (error) {
+    console.error('Database error:', error);
+    res.status(500).json({ message: 'Database error' });
+  }
 };
