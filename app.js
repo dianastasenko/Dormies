@@ -21,7 +21,8 @@ app.use((req, res) => {
   res.status(404).json({ message: 'Route not found' });
 });
 
-// Start the server and listen on port 3000
-app.listen(3000, () => {
-  console.log('Dormies Server is running on port 3000');
+// Start the server on the port from the PORT environment variable (default: 3000)
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => {
+  console.log(`Dormies Server is running on port ${PORT}`);
 });

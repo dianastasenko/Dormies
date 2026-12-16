@@ -9,7 +9,9 @@ const pool = mysql.createPool({
   password: process.env.DB_PASSWORD,
   database: process.env.DB_NAME || 'dormies',
   waitForConnections: true,
-  connectionLimit: 10
+  connectionLimit: 10,
+  // Needed for caching_sha2_password on a local (localhost-only) MySQL server
+  allowPublicKeyRetrieval: true
 });
 
 module.exports = pool.promise();
